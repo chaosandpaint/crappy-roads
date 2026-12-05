@@ -1,0 +1,14 @@
+# Runs the monthly refresh once. Started by hr-infra-monthly.timer.
+# Install: see docs/DEPLOY.md, step 5.
+[Unit]
+Description=Hampton Roads Infrastructure Tracker: monthly data refresh
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+# CHANGE THIS to where your repo lives:
+WorkingDirectory=%h/projects/active/hr-infra-tracker
+# "run --rm" starts a throwaway copy of the app container just for this job.
+# It shares the same data/ folder and database volume as the running app.
+ExecStart=/usr/bin/docker compose run --rm app python3 monthly.py

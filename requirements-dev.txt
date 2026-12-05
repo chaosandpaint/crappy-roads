@@ -1,0 +1,5 @@
+# Development only: tests and the fake-PDF generator. Not in the Docker image.
+-r requirements.txt
+pytest>=8.0
+httpx>=0.27        # used by FastAPI's TestClient
+reportlab>=4.0     # only for tests/fixtures/make_fixture_pdf.py

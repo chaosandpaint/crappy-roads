@@ -1,0 +1,23 @@
+# Caddyfile — Caddy sits in front of the app (a "reverse proxy").
+#
+# Plain HTTP on port 80 is OK here: Tailscale already encrypts everything
+# between your devices (it's WireGuard underneath). For HTTPS with a real
+# certificate, see "HTTPS on your tailnet" in docs/DEPLOY.md.
+
+:80 {
+	encode gzip
+
+	# Basic browser safety headers.
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# The app is read-only: refuse anything but GET/HEAD before it reaches Python.
+	@notread not method GET HEAD
+	respond @notread "Method not allowed" 405
+
+	reverse_proxy app:8000
+}

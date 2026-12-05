@@ -1,0 +1,13 @@
+# Fires hr-infra-monthly.service at 6:00 on the 1st of every month.
+[Unit]
+Description=Monthly data refresh for the Hampton Roads Infrastructure Tracker
+
+[Timer]
+OnCalendar=*-*-01 06:00:00
+# If the machine was off at 6:00 on the 1st, run as soon as it boots.
+Persistent=true
+# Start up to 30 min late, so it doesn't pile on with other jobs at 6:00 sharp.
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target
