@@ -12,17 +12,19 @@ Why rebuild from scratch every time?
 """
 
 import csv
+import os
 import sqlite3
 from pathlib import Path
 
 # Path(__file__).parent = the folder this script lives in, wherever you run it from.
 ROOT = Path(__file__).parent
-DB_PATH = ROOT / "hrinfra.db"
+# HRINFRA_DB lets Docker keep the database in a volume (see compose.yaml).
+DB_PATH = Path(os.environ.get("HRINFRA_DB", ROOT / "hrinfra.db"))
 DATA = ROOT / "data"
 
 # Load order matters because of foreign keys:
 # a funding row points at a project and a source, so those must exist first.
-TABLES = ["sources", "projects", "funding", "cost_history"]
+TABLES = ["sources", "projects", "funding", "cost_history", "changes"]
 
 # Columns that must be whole numbers (dollars, ids) or decimals (map coordinates).
 # Careful: "id" is a NUMBER in sources but TEXT (a slug) in projects, so the rule
@@ -32,6 +34,7 @@ INT_COLUMNS = {
     "projects": {"total_cost", "source_id"},
     "funding": {"amount", "source_id"},
     "cost_history": {"cost", "source_id"},
+    "changes": {"source_id"},
 }
 FLOAT_COLUMNS = {"lat", "lon"}
 
@@ -76,24 +79,36 @@ def load_table(conn, table):
     return len(rows)
 
 
-def build(db_path=DB_PATH):
-    """Delete the old database, create the tables, load every CSV. Returns row counts."""
-    db_path = Path(db_path)
-    if db_path.exists():
-        db_path.unlink()                     # start clean every time
+def build(db_path=None):
+    """Build a fresh database from the CSVs. Returns row counts.
 
-    conn = sqlite3.connect(db_path)
+    Builds into a temporary file, then swaps it in with one rename. Why: the web
+    app may be reading the database at this moment. Deleting and rebuilding in
+    place would give it a missing or half-built file for a second. A rename is
+    atomic — readers see the old file or the new one, never something between.
+    """
+    db_path = Path(db_path or DB_PATH)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = db_path.with_name(db_path.name + ".building")
+    if tmp.exists():
+        tmp.unlink()                         # leftover from a crashed run
+
+    conn = sqlite3.connect(tmp)
     try:
         conn.execute("PRAGMA foreign_keys = ON")   # SQLite skips FK checks unless asked
         conn.executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
         counts = {t: load_table(conn, t) for t in TABLES}
         conn.commit()                        # nothing is saved until commit
-    finally:
+    except Exception:
         conn.close()
+        tmp.unlink()                         # a failed build never replaces a good database
+        raise
+    conn.close()
+    tmp.replace(db_path)                     # the atomic swap
     return counts
 
 
 if __name__ == "__main__":
     for table, n in build().items():
         print(f"{table:13} {n:3} rows")
-    print(f"Built {DB_PATH.name}")
+    print(f"Built {DB_PATH}")

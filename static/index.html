@@ -131,7 +131,17 @@ function legend(kinds) {
 const panel = document.getElementById("panel");
 
 async function showSummary(projects) {
-  const s = await (await fetch("/summary/by-stream")).json();
+  const [s, changes] = await Promise.all([
+    fetch("/summary/by-stream").then(r => r.json()),
+    fetch("/changes?limit=10").then(r => r.json()),
+  ]);
+  // A cost change shows as money; a date change shows the dates as printed.
+  const fmt = (field, v) => field === "total_cost" && v ? money(Number(v)) : (v || "(blank)");
+  const changeList = changes.length ? changes.map(c => `
+    <div class="list-item" data-id="${esc(c.project_id)}"><span><b>${esc(c.changed_on)}</b> · ${esc(c.project_name)}<br>
+      <span class="meta">${c.field === "total_cost" ? "Cost" : "Finish date"}: ${esc(fmt(c.field, c.old_value))} → <b>${esc(fmt(c.field, c.new_value))}</b>
+      · <a href="${esc(c.source_url)}" target="_blank" rel="noopener">source</a></span></span></div>`).join("")
+    : `<p class="meta">No changes recorded yet. They appear after the monthly scrape runs.</p>`;
   const max = Math.max(...s.streams.map(r => r.total));
   const rows = s.streams.map(r => `
     <tr><td><span class="swatch" style="background:${css(r.kind)}"></span>${esc(streamName(r.stream))} · ${esc(r.kind)}
@@ -147,6 +157,7 @@ async function showSummary(projects) {
     <div class="big">${money(s.sourced_total)}</div>
     <div class="meta">sourced of ${money(s.cost_of_active_and_complete_projects)} total cost ·
       <b>${money(s.unidentified)} unidentified</b></div>
+    <h3>What changed</h3>${changeList}
     <h3>By funding stream</h3><table>${rows}</table>
     <h3>Projects shown (${projects.length})</h3>${list}
     <p class="meta">* future-year (YOE) dollars, not comparable to today's dollars</p>`;

@@ -9,6 +9,7 @@ Endpoints
     GET /projects                 list, with optional ?city= &type= &status=
     GET /projects/{id}            one project + funding rows + sources + cost history + gap
     GET /summary/by-stream        region-wide dollars per funding stream
+    GET /changes                  "what changed" feed (cost and date changes)
     GET /sources                  every cited document
 """
 
@@ -193,6 +194,22 @@ def summary_by_stream():
         "cost_of_active_and_complete_projects": totals,
         "unidentified": totals - sourced,
     }
+
+
+@app.get("/changes")
+def list_changes(limit: int = Query(20, ge=1, le=200)):
+    """The 'what changed' feed, newest first. Written by update_costs.py."""
+    sql = """
+        SELECT c.changed_on, c.project_id, p.name AS project_name, c.field,
+               c.old_value, c.new_value, s.title AS source_title, s.url AS source_url
+        FROM changes c
+        JOIN projects p ON p.id = c.project_id
+        JOIN sources s ON s.id = c.source_id
+        ORDER BY c.changed_on DESC, c.rowid DESC
+        LIMIT ?
+    """
+    with get_conn() as conn:
+        return [dict(r) for r in conn.execute(sql, (limit,))]
 
 
 @app.get("/sources")

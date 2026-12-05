@@ -56,3 +56,14 @@ CREATE TABLE cost_history (
   cost        INTEGER NOT NULL,
   source_id   INTEGER NOT NULL REFERENCES sources(id)
 );
+
+-- ADDED (Phase 6): one row per detected change, written by update_costs.py.
+-- old_value/new_value are TEXT because a change can be a cost or a date.
+CREATE TABLE changes (
+  changed_on  TEXT NOT NULL,            -- the report month the change was seen in
+  project_id  TEXT NOT NULL REFERENCES projects(id),
+  field       TEXT NOT NULL,            -- total_cost | end_date
+  old_value   TEXT,
+  new_value   TEXT NOT NULL,
+  source_id   INTEGER NOT NULL REFERENCES sources(id)
+);
