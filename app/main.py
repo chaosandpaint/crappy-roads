@@ -10,6 +10,8 @@ Endpoints
     GET /projects/{id}            one project + funding rows + sources + cost history + gap
     GET /summary/by-stream        region-wide dollars per funding stream
     GET /changes                  "what changed" feed (cost and date changes)
+    GET /federal/summary          federal award $ per city (infrastructure/defense/other)
+    GET /federal/awards           largest federal awards, ?city= &group=
     GET /sources                  every cited document
 """
 
@@ -210,6 +212,74 @@ def list_changes(limit: int = Query(20, ge=1, le=200)):
     """
     with get_conn() as conn:
         return [dict(r) for r in conn.execute(sql, (limit,))]
+
+
+# Which agencies count as "infrastructure" for the federal panel. Defense is kept
+# separate because Navy shipbuilding alone is tens of billions and would bury
+# every road and flood project.
+FEDERAL_GROUP_SQL = """
+    CASE
+      -- Maritime Administration CONTRACTS are mostly ship drydock repairs, not
+      -- infrastructure. Its GRANTS (e.g. port terminal upgrades) are.
+      WHEN sub_agency = 'Maritime Administration' AND category = 'contracts' THEN 'other'
+      WHEN agency IN ('Department of Transportation', 'Environmental Protection Agency')
+        OR sub_agency = 'Federal Emergency Management Agency' THEN 'infrastructure'
+      WHEN agency = 'Department of Defense' THEN 'defense'
+      ELSE 'other'
+    END
+"""
+
+
+def latest_fiscal_year(conn):
+    return conn.execute("SELECT MAX(fiscal_year) FROM federal_awards").fetchone()[0]
+
+
+@app.get("/federal/summary")
+def federal_summary(fy: int | None = None):
+    """Federal award dollars per city, split infrastructure / defense / other."""
+    with get_conn() as conn:
+        fy = fy or latest_fiscal_year(conn)
+        if fy is None:
+            return {"fiscal_year": None, "cities": []}
+        rows = conn.execute(
+            f"""
+            SELECT city,
+                   SUM(CASE WHEN {FEDERAL_GROUP_SQL} = 'infrastructure' THEN amount ELSE 0 END) AS infrastructure,
+                   SUM(CASE WHEN {FEDERAL_GROUP_SQL} = 'defense' THEN amount ELSE 0 END) AS defense,
+                   SUM(CASE WHEN {FEDERAL_GROUP_SQL} = 'other' THEN amount ELSE 0 END) AS other,
+                   COUNT(*) AS awards
+            FROM federal_awards WHERE fiscal_year = ?
+            GROUP BY city ORDER BY infrastructure DESC
+            """,
+            (fy,),
+        ).fetchall()
+        retrieved = conn.execute(
+            "SELECT MAX(retrieved_on) FROM federal_awards WHERE fiscal_year = ?", (fy,)
+        ).fetchone()[0]
+    return {"fiscal_year": fy, "retrieved_on": retrieved, "cities": [dict(r) for r in rows]}
+
+
+@app.get("/federal/awards")
+def federal_awards(
+    fy: int | None = None,
+    city: str | None = None,
+    group: str = Query("infrastructure", description="infrastructure | defense | other | all"),
+    limit: int = Query(20, ge=1, le=200),
+):
+    where, params = [], []
+    if city:
+        where.append("city = ?")
+        params.append(city)
+    if group != "all":
+        where.append(f"{FEDERAL_GROUP_SQL} = ?")
+        params.append(group)
+    with get_conn() as conn:
+        fy = fy or latest_fiscal_year(conn)
+        where.append("fiscal_year = ?")
+        params.append(fy)
+        sql = f"""SELECT * FROM federal_awards WHERE {' AND '.join(where)}
+                  ORDER BY amount DESC LIMIT ?"""
+        return [dict(r) for r in conn.execute(sql, params + [limit])]
 
 
 @app.get("/sources")

@@ -96,3 +96,36 @@ One HTML file, no build step. Four parts, labeled in the `<script>`:
 Each data-honesty rule from the build plan is one test. They build a *temporary* database, so they never touch your real one. When you add data, run `python3 -m pytest -v`: a failing test names the rule you broke.
 
 Notice what is **not** tested: "funding equals cost". The honest version is "funding is never **more** than cost (plus rounding)". Less is allowed — that's a real gap, and the app shows it.
+
+---
+
+## Lesson 7 — Reading PDFs (`scrape_hrtac.py`)
+
+pdfplumber finds tables by the ruled lines and text positions on the page, and hands back a list of rows of text. Everything after that is cleaning.
+
+- **Find columns by keyword, not position.** `find_columns()` looks for "UPC", "HRTAC", "Total" in the header. If next month's report adds a column, keywords still find the right ones; positions would silently read the wrong numbers.
+- **`Decimal`, not `float`, for money from text.** `int(float("8.2") * 1_000_000)` is `8199999` — a dollar lost. `Decimal("8.2") * 1_000_000` is exactly `8200000`. The test `test_why_decimal_not_float` proves it. (The first example tried was `432.1`, which happens to come out right. Float errors only show up on some values, which is what makes them dangerous.)
+- **Normalize dates once, at the door.** `10/31/2024` becomes `2024-10-31`, the same format as the database. Otherwise every month would look like a "change".
+- **Unknown names are reported, not dropped.** A project HRTAC renames shows up as a warning, so data never quietly disappears.
+- **Test fixtures:** tests use a fake PDF built from our own numbers. Tests must be offline and repeatable. The fake proves the parsing logic; only the real PDF proves the layout.
+
+## Lesson 8 — Containers and a reverse proxy (`Dockerfile`, `compose.yaml`, `deploy/Caddyfile`)
+
+- **Layer caching:** `COPY requirements.txt` + `pip install` come before `COPY . .`. Change one Python file and Docker reuses the slow install layer.
+- **Non-root user (uid 1000):** a bug in the app can't act as root, and files it writes into `data/` are owned by you on the host.
+- **`:Z` on Fedora:** SELinux blocks containers from reading host folders unless they're relabeled. Without it: "permission denied" on your own files.
+- **Only Caddy has a published port, and only on the Tailscale IP.** `"80:80"` would listen on every network the box is on, including home Wi-Fi. The app container has no published port at all.
+- **Caddy refuses anything but GET/HEAD**, so the read-only app is read-only at two layers.
+- **Atomic database rebuild:** `load_seed.py` builds into `hrinfra.db.building`, then renames it over the old file. The running app sees the old database or the new one, never a half-built one.
+
+Tested here: the image builds (289 MB), runs as `app`, passes its health check, Caddy serves the page with the safety headers, POST gets 405, and the app's own port isn't reachable.
+
+## Lesson 9 — Keeping it fresh (`update_costs.py`, `fetch_federal.py`, `monthly.py`)
+
+- **Scripts write CSVs, not the database.** The database is rebuilt from CSVs, so a change written only to it would vanish. And `git diff data/` shows exactly what the robot changed.
+- **Idempotent:** running the same scrape twice changes nothing the second time. Safe to re-run after a failure.
+- **Blank isn't a change:** if the report doesn't print a date this month, the old date stays.
+- **Dependency injection:** `fetch_city(..., post=post_json)` takes the network function as an argument. Tests pass in a fake, so they run without the internet.
+- **Context, not funding:** Navy shipbuilding is $70.8B of the FY2026 federal awards in our cities. Federal awards live in their own table and are shown split into infrastructure / defense / other, so they can't swamp or double-count project funding.
+- **Classification needs judgment.** "Department of Transportation" sounded like infrastructure, but its Maritime Administration *contracts* turned out to be ship drydock repairs. Looking at the actual rows caught it; a rule written from agency names alone didn't.
+- **Exit codes:** `monthly.py` exits 1 if any step failed, so `systemctl --user status` shows the run as failed instead of quietly succeeding.

@@ -65,3 +65,9 @@ def test_a_web_page_instead_of_a_pdf_fails_loudly(workdir):
     page.write_text("<html>Page not found</html>")
     (workdir / "data" / "report_queue.csv").write_text(f"as_of,url\n2026-12,{page.as_uri()}\n")
     assert run() == 1                      # systemd will mark this run failed
+
+
+def test_fiscal_year_rolls_over_in_october():
+    from datetime import date
+    assert monthly.current_fiscal_year(date(2026, 9, 30)) == 2026
+    assert monthly.current_fiscal_year(date(2026, 10, 1)) == 2027

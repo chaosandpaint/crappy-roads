@@ -20,17 +20,15 @@ Add a funding row to `hrbt-expansion` for `$500,000,000`. Run the tests. Which t
 **5. Write a new endpoint.**
 Add `GET /summary/by-city` to `app/main.py`. Hint: start from `/summary/by-stream`. What do you do with `"Norfolk/Chesapeake/Newport News"`? (There's no perfect answer — write down the rule you chose and why.)
 
-## Hands-on build (the plan's Phases 4–6 — these are yours)
+## Hands-on (Phases 4–6 are built; these extend them)
 
-**Phase 4 — Pull data out of PDFs.** Download the HRTAC monthly report. By hand, list the fields you need and where they sit on the page. Then write `scrape_hrtac.py` with `pdfplumber` (`pip install pdfplumber`). Done when it recreates the `source_id = 2` rows in `data/funding.csv` and the tests pass.
+**6. Run the scraper on the real report.** Download the HRTAC monthly report and run `python3 scrape_hrtac.py report.pdf --source-id 99 --out /tmp/check.csv`. If it finds 0 projects, compare the real header words to `COLUMN_KEYWORDS` and fix them. This is the one part of the app that has never seen real data.
 
-**Phase 5 — Self-host on your Fedora box.** Write the `Dockerfile` yourself. Starting hints only:
-- Base image: `python:3.13-slim`
-- Copy `requirements.txt` first and `pip install` before copying the code. (Why? Docker caches layers — think about which files change most.)
-- Run `python3 load_seed.py` at build time, then `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
-Then a `compose.yaml` and a Caddy site block bound to your Tailscale IP. Done when you open it on your phone over Tailscale.
+**7. Find the HRTAC report link automatically.** Right now you paste each month's URL into `data/report_queue.csv`. Read the HRTAC reports page's HTML and write a function that finds the newest report link.
 
-**Phase 6 — Keep it fresh.** A systemd timer that runs the scraper on the 1st of each month, and a step that writes cost changes into `cost_history`.
+**8. Link federal awards to projects.** The $126.4M FHWA grant for "I-64 ... I-464 interchange" is part of the Express Lanes 2026 package. Design a `project_awards` table that links them. Be careful: is that grant the same money as the $76.0M IIJA grant already in `funding.csv`, or different money? (Answer it from the sources, not by guessing.)
+
+**9. Deploy it** following `docs/DEPLOY.md`, and open it on your phone.
 
 ## Explain it back (out loud or in notes, no peeking)
 

@@ -11,3 +11,5 @@ I'm learning. Follow these every session:
 - Run `python3 -m pytest -q` before saying something works.
 
 Layout: `data/*.csv` (source of truth) → `load_seed.py` → `hrinfra.db` (throwaway) → `app/main.py` (API) → `static/index.html` (map page).
+Monthly: `monthly.py` = download → `scrape_hrtac.py` → `update_costs.py` (+ `fetch_federal.py`) → `load_seed.py`. Scripts write CSVs, never the database.
+Tests never touch real `data/`: they copy it to a temp folder. Network calls are injected (`post=`), so tests run offline.

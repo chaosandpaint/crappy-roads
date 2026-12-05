@@ -131,3 +131,10 @@ def test_filter_cannot_be_used_for_sql_injection(client):
     r = client.get("/projects", params={"city": "x' OR '1'='1"})
     assert r.status_code == 200
     assert r.json() == []
+
+
+def test_federal_infrastructure_excludes_ship_repair_contracts(client):
+    """Maritime Administration contracts (drydock repairs) are not infrastructure."""
+    awards = client.get("/federal/awards", params={"group": "infrastructure", "limit": 200}).json()
+    assert not any(a["sub_agency"] == "Maritime Administration" and a["category"] == "contracts"
+                   for a in awards)

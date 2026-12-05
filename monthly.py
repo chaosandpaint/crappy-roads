@@ -2,6 +2,7 @@
 
     python3 monthly.py              # process any new reports in data/report_queue.csv
     python3 monthly.py --dry-run    # show what would change, write nothing
+    python3 monthly.py --with-federal   # also refresh USAspending awards (this fiscal year)
 
 Steps for each report in the queue that we haven't processed yet:
     1. download the PDF            (urllib, standard library)
@@ -27,6 +28,7 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
+import fetch_federal
 import load_seed
 import scrape_hrtac
 import update_costs
@@ -90,26 +92,53 @@ def process(as_of, url, dry_run=False):
     return len(changes)
 
 
+def current_fiscal_year(today=None):
+    """Federal FY starts Oct 1: Dec 2026 is in FY2027."""
+    today = today or date.today()
+    return today.year + 1 if today.month >= 10 else today.year
+
+
+def refresh_federal():
+    fy = current_fiscal_year()
+    cities = sorted(fetch_federal.CITY_FIPS)
+    rows = [r for city in cities for r in fetch_federal.fetch_city(fy, city, max_pages=1)]
+    n = fetch_federal.save(rows, fy, cities, out=DATA / "federal_awards.csv")
+    log.info("federal: saved %d FY%d awards", n, fy)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--with-federal", action="store_true", help="also refresh USAspending awards")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
-    queue = DATA / "report_queue.csv"
-    if not queue.exists():
-        log.info("No data/report_queue.csv. Nothing to do.")
-        return
-    with open(queue, newline="", encoding="utf-8") as f:
-        items = list(csv.DictReader(f))
+    failed = False
+    rebuild = False
+    if args.with_federal and not args.dry_run:
+        try:
+            refresh_federal()
+            rebuild = True
+        except Exception:
+            log.exception("federal refresh failed")   # don't let it block the HRTAC step
+            failed = True
 
+    queue = DATA / "report_queue.csv"
+    items = []
+    if queue.exists():
+        with open(queue, newline="", encoding="utf-8") as f:
+            items = list(csv.DictReader(f))
     urls, _ = known_urls()
     new = [i for i in items if i["url"] not in urls]
     if not new:
-        log.info("Nothing new in the queue.")
+        log.info("Nothing new in the report queue.")
+        if rebuild:
+            load_seed.build()
+            log.info("database rebuilt")
+        if failed:
+            sys.exit(1)
         return
 
-    failed = False
     for item in sorted(new, key=lambda i: i["as_of"]):   # oldest first, so history is in order
         try:
             process(item["as_of"], item["url"], args.dry_run)

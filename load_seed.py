@@ -24,7 +24,9 @@ DATA = ROOT / "data"
 
 # Load order matters because of foreign keys:
 # a funding row points at a project and a source, so those must exist first.
-TABLES = ["sources", "projects", "funding", "cost_history", "changes"]
+TABLES = ["sources", "projects", "funding", "cost_history", "changes", "federal_awards"]
+# These files appear only after a script has run; a fresh checkout may not have them.
+OPTIONAL = {"changes", "federal_awards"}
 
 # Columns that must be whole numbers (dollars, ids) or decimals (map coordinates).
 # Careful: "id" is a NUMBER in sources but TEXT (a slug) in projects, so the rule
@@ -35,6 +37,7 @@ INT_COLUMNS = {
     "funding": {"amount", "source_id"},
     "cost_history": {"cost", "source_id"},
     "changes": {"source_id"},
+    "federal_awards": {"fiscal_year", "amount"},
 }
 FLOAT_COLUMNS = {"lat", "lon"}
 
@@ -57,6 +60,8 @@ def clean(table, column, value):
 def load_table(conn, table):
     """Insert every row of data/<table>.csv into <table>."""
     path = DATA / f"{table}.csv"
+    if table in OPTIONAL and not path.exists():
+        return 0
     with path.open(newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)          # each row becomes {"column": "value", ...}
         columns = reader.fieldnames

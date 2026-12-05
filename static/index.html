@@ -131,10 +131,26 @@ function legend(kinds) {
 const panel = document.getElementById("panel");
 
 async function showSummary(projects) {
-  const [s, changes] = await Promise.all([
+  const [s, changes, fed, fedTop] = await Promise.all([
     fetch("/summary/by-stream").then(r => r.json()),
     fetch("/changes?limit=10").then(r => r.json()),
+    fetch("/federal/summary").then(r => r.json()),
+    fetch("/federal/awards?group=infrastructure&limit=8").then(r => r.json()),
   ]);
+  const federal = fed.fiscal_year ? `
+    <h3>Federal awards in our cities, FY${fed.fiscal_year}</h3>
+    <p class="meta">From <a href="https://www.usaspending.gov/" target="_blank" rel="noopener">USAspending.gov</a>,
+      retrieved ${esc(fed.retrieved_on)}. Largest 100 contracts + 100 grants per city; award totals to date.
+      Context only — not added to project funding above.</p>
+    <table><tr><td class="meta">City</td><td class="num meta">Infrastructure</td><td class="num meta">Defense</td><td class="num meta">Other</td></tr>
+      ${fed.cities.map(c => `<tr><td>${esc(c.city)}</td><td class="num">${money(c.infrastructure)}</td>
+        <td class="num">${money(c.defense)}</td><td class="num">${money(c.other)}</td></tr>`).join("")}</table>
+    <p class="meta" style="margin-top:6px">Infrastructure = Transportation, EPA and FEMA awards (not Maritime Administration ship-repair contracts).</p>
+    <h3>Largest federal infrastructure awards</h3>
+    ${fedTop.map(a => `<div style="font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)">
+      <b>${money(a.amount)}</b> · ${esc(a.city)} · ${esc(a.sub_agency)}<br>
+      <a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.description.slice(0, 90))}${a.description.length > 90 ? "…" : ""}</a></div>`).join("")}`
+    : "";
   // A cost change shows as money; a date change shows the dates as printed.
   const fmt = (field, v) => field === "total_cost" && v ? money(Number(v)) : (v || "(blank)");
   const changeList = changes.length ? changes.map(c => `
@@ -160,7 +176,8 @@ async function showSummary(projects) {
     <h3>What changed</h3>${changeList}
     <h3>By funding stream</h3><table>${rows}</table>
     <h3>Projects shown (${projects.length})</h3>${list}
-    <p class="meta">* future-year (YOE) dollars, not comparable to today's dollars</p>`;
+    <p class="meta">* future-year (YOE) dollars, not comparable to today's dollars</p>
+    ${federal}`;
   panel.querySelectorAll(".list-item").forEach(el => el.onclick = () => showProject(el.dataset.id));
 }
 

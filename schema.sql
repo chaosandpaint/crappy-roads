@@ -67,3 +67,22 @@ CREATE TABLE changes (
   new_value   TEXT NOT NULL,
   source_id   INTEGER NOT NULL REFERENCES sources(id)
 );
+
+-- ADDED (Phase 6): federal awards from USAspending.gov, written by fetch_federal.py.
+-- Context only: these are NOT linked to project funding rows (no double counting).
+-- amount = the award's total to date, rounded to whole dollars.
+CREATE TABLE federal_awards (
+  fiscal_year  INTEGER NOT NULL,
+  city         TEXT NOT NULL,
+  category     TEXT NOT NULL,           -- contracts | grants
+  award_id     TEXT NOT NULL,
+  recipient    TEXT,
+  amount       INTEGER NOT NULL,
+  agency       TEXT,
+  sub_agency   TEXT,
+  description  TEXT,
+  start_date   TEXT,
+  end_date     TEXT,
+  url          TEXT,
+  retrieved_on TEXT NOT NULL
+);
