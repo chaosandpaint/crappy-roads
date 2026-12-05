@@ -1,0 +1,17 @@
+id,name,type,city,status,total_cost,cost_basis,end_date,lat,lon,upc,parent_id,source_id,notes
+norfolk-floodwall,"Norfolk Coastal Storm Risk Management (floodwall, pumps, surge barriers)",flood,Norfolk,design,6130000000,current,2037,36.8468,-76.2852,,,3,"Early phases. Army Corps 65% / local 35% cost-share; Norfolk's share now over $2B; state aid so far small. Dollar split not published as line items."
+hrbt-expansion,"HRBT Expansion (twin tunnels, I-64 widening)",road,Hampton–Norfolk,construction,3900000000,current,2027-02-26,36.9900,-76.3000,,,4,"Substantial completion set for Feb 26, 2027. Funding rows are the sources at the 2019 financial close ($3.76B)."
+hrsd-swift,HRSD SWIFT (treat wastewater and recharge the aquifer),water,Region-wide,construction,2900000000,current,,36.8950,-76.4200,,,5,"Initial program cost. WIFIA amount is a loan ceiling ('up to'). Rest is HRSD's own financing; split not published."
+port-gateway,Port of Virginia Gateway Investment Program,port,Norfolk & Portsmouth,construction,1400000000,current,2027,36.9230,-76.3300,,,6,"Components: $450M harbor deepening (done Feb 28, 2026), $650M NIT North Berth (due mid-2027), $220M Portsmouth Marine Terminal, $83M rail. Army Corps partner; cost split not published."
+vb-flood-program,Virginia Beach Flood Protection Program (21 projects),flood,Virginia Beach,construction,1500000000,current,2032,36.8529,-76.0300,,,7,"About $1.5B. ~$273M shifted from other flood projects to fund a $489M 'mega bundle'."
+hreln-2026,"Hampton Roads Express Lanes, 2026 package (Segments 1B, 4A/B, I-64/I-464 interchange, tolling)",road,Norfolk/Chesapeake/Newport News,construction,1019200000,current,,36.8010,-76.2720,,,1,"TIFIA loan signed June 29, 2026. Repaid partly by tolls (no toll dollar figure published)."
+i64-southside-hrb1,I-64 Southside Widening & High Rise Bridge Phase I,road,Chesapeake,complete,524600000,current,2024-10-31,36.7700,-76.3000,,,2,
+i264-i64-3a,I-264/I-64 Interchange Phase III-A,road,Norfolk/Virginia Beach,design,524500000,current,2030-06,36.8400,-76.2000,,,2,
+i64-peninsula,"I-64 Peninsula Widening, Segments I–III",road,Newport News–York County,complete,515200000,current,2021,37.1500,-76.5500,,,2,Completed in stages 2017–2021.
+hreln-seg4c,Express Lanes Segment 4C,road,Hampton,construction,407900000,current,2026-11,37.0300,-76.3600,,,2,All lanes open Nov 2026.
+denbigh-ph2,I-64/Denbigh Blvd Interchange Phase 2,road,Newport News,design,188100000,current,2034-07,37.1300,-76.5300,,,2,
+i664-southside,I-664 Southside Widening,road,Suffolk/Chesapeake,planned,1529000000,yoe,,36.8500,-76.4200,,,8,In the 2050 LRTP; not yet under construction.
+bowers-hill,Bowers Hill Interchange Improvements,road,Chesapeake,planned,771000000,yoe,,36.7900,-76.4000,,,8,In the 2050 LRTP; not yet under construction.
+i264-vb-widening,"I-264 Widening, Virginia Beach",road,Virginia Beach,planned,669000000,yoe,,36.8400,-76.0700,,,8,In the 2050 LRTP; not yet under construction.
+rt58-suffolk,Route 58 / Suffolk Bypass Widening,road,Suffolk,planned,550700000,yoe,,36.7300,-76.6200,,,8,In the 2050 LRTP; not yet under construction.
+peninsula-brt,Peninsula Bus Rapid Transit,transit,Newport News/Hampton,planned,406000000,yoe,,37.0400,-76.4200,,,8,In the 2050 LRTP; not yet under construction.
